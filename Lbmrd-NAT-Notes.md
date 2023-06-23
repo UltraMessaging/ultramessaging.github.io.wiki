@@ -234,3 +234,101 @@ I'm not going to show the results here, but I did run the unicast UDP form of ms
 ## UM Test
 
 ### Configure Lbmrd
+
+The lbmrd runs on Skull on the internal network.
+
+Here's the "lbmrd.xml" file:
+````
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- external (hal) source: its TIR does *not* need modified.
+     internal (skull) source: its TIR *does* need modified.
+  -->
+<lbmrd version="1.0">
+  <daemon>
+    <port>12000</port>
+    <interface>10.29.3.0/24</interface>
+  </daemon>
+  <domains>
+    <domain name="internal3">
+      <network>10.29.3.0/24</network>
+    </domain>
+    <domain name="external4">
+      <network>10.29.4.0/24</network>
+    </domain>
+  </domains>
+  <transformations>
+    <transform source="internal3" destination="external4">
+      <rule>
+        <match address="10.29.3.15" port="*"/>
+        <replace address="10.29.4.126" port="*"/>
+      </rule>
+    </transform>
+  </transformations>
+</lbmrd>
+````
+
+The "domain" definitions are used by the lbmrd when it receives a TIR (source advertisement) from a UM instance. It uses the source's IP address in the TIR to decide which set of transformation rules to apply (if any). So with the above configuration, TIRs from internal3 being sent to clients in external4 will have the contents of the TIR transformed by replacing 10.29.3.15 (Skull) with 10.29.4.126 (Jarvis, the NAT router). This is because when Hal in external4 gets the TIR, it can't access the original .3 IP address. It has to access Jarvis' .4.126 interface, which will then be forwarded by the NAT to skull.
+
+There does NOT need to be an opposite direction transformation because the one-to-many NAT allows internal3 hosts to directly address the external4 addresses.
+
+## Configure UM
+
+Here's the UM config for Hal:
+````
+context resolver_unicast_daemon 10.29.4.126:12000
+context default_interface 10.29.4.121
+source transport LBTRU
+
+context fd_management_type epoll
+# Shorten RU activity timeout just to make the test run faster.
+receiver transport_lbtru_activity_timeout 5000
+receiver transport_lbtru_nak_generation_interval 4000
+
+# TCP ports
+context transport_tcp_port_low 12001
+context transport_tcp_port_high 12049
+context request_tcp_port_low 12051
+context request_tcp_port_high 12099
+
+# UDP ports
+source transport_lbtrm_destination_port 12000
+context resolver_unicast_port_low 12002
+context resolver_unicast_port_high 12006
+context resolver_unicast_destination_port 12008
+receiver transport_lbtru_port_low 12010
+receiver transport_lbtru_port_high 12029
+context transport_lbtru_port_low 12080
+context transport_lbtru_port_high 12089
+````
+It accesses Skull's "lbmrd" via the Jarvis's .4 address, which forwards to Skull. Note that it configures the source for transport LBT-RU. It works just as well for transport TCP.
+
+Here's the UM config for UM apps running on Skull:
+````
+context resolver_unicast_daemon 10.29.3.15:12000
+context default_interface 10.29.3.15
+source transport LBTRU
+
+context fd_management_type epoll
+# Shorten RU activity timeout just to make the test run faster.
+receiver transport_lbtru_activity_timeout 5000
+receiver transport_lbtru_nak_generation_interval 4000
+
+# TCP ports
+context transport_tcp_port_low 12001
+context transport_tcp_port_high 12049
+context request_tcp_port_low 12051
+context request_tcp_port_high 12099
+
+# UDP ports
+source transport_lbtrm_destination_port 12000
+context resolver_unicast_port_low 12002
+context resolver_unicast_port_high 12006
+context resolver_unicast_destination_port 12008
+receiver transport_lbtru_port_low 12010
+receiver transport_lbtru_port_high 12029
+context transport_lbtru_port_low 12080
+context transport_lbtru_port_high 12089
+````
+It simply references the lbmrd by its real IP address.
+
+At this point, any number of apps on Hal and Skull can interoperate with either the TCP or LBTRU protocols.
