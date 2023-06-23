@@ -302,7 +302,7 @@ context transport_lbtru_port_high 12089
 ````
 It accesses Skull's "lbmrd" via the Jarvis's .4 address, which forwards to Skull. Note that it configures the source for transport LBT-RU. It works just as well for transport TCP.
 
-Here's the UM config for UM apps running on Skull:
+Here's the UM config for UM apps running on Skull (only the first two lines are different):
 ````
 context resolver_unicast_daemon 10.29.3.15:12000
 context default_interface 10.29.3.15
