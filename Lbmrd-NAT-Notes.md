@@ -233,6 +233,8 @@ I'm not going to show the results here, but I did run the unicast UDP form of ms
 
 ## UM Test
 
+Note that NATs are generally not set up to forward Multicast (although we have seen at least one that does). For this example, I tested LBT-RU and TCP only.
+
 ### Configure Lbmrd
 
 The lbmrd runs on Skull on the internal network.
@@ -271,7 +273,7 @@ The "domain" definitions are used by the lbmrd when it receives a TIR (source ad
 
 There does NOT need to be an opposite direction transformation because the one-to-many NAT allows internal3 hosts to directly address the external4 addresses.
 
-## Configure UM
+### Configure UM
 
 Here's the UM config for Hal:
 ````
