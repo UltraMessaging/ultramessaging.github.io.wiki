@@ -17,7 +17,7 @@ This article contains example NATs that I created using iptables on one of our L
 
 # Network
 
-We have two networks: 10.1.3.0/24 and 10.1.4.0/24. (These are not the actual numbers.) In our lab, the .3 network is routed to the corporate network and has access to the public Internet. The .4 network is isolated and can only be accessed by logging into a host that has both a .3 and a .4 interface. For this demonstration, consider the following hosts:
+We have two networks: 10.29.3.0/24 and 10.29.4.0/24. In our lab, the .3 network is routed to the corporate network and has access to the public Internet. The .4 network is isolated and can only be accessed by logging into a host that has both a .3 and a .4 interface. For this demonstration, consider the following hosts:
 
 <img src="https://github.com/UltraMessaging/UltraMessaging.github.io/raw/master/nat1.png" width="800">
 
